@@ -96,6 +96,8 @@ jobs:
           - Linux Mint 27 / Ubuntu 26.04: the \`ubuntu26.04\` file
           - Linux Mint 22 / Ubuntu 24.04: the \`ubuntu24.04\` file
 
+          These fix the \`stremio depends on libmpv1\`, \`libmpv.so.1\` and \`libcrypto.so.1.1\` errors from the official package. See the [README](https://github.com/$GITHUB_REPOSITORY#readme) for help.
+
           Install with \`sudo apt install ./<file>.deb\`. You need to be online, because Stremio's own streaming server is downloaded from Stremio during installation.
 
           Source: https://github.com/Stremio/stremio-shell/tree/$COMMIT (GPL-3.0)
