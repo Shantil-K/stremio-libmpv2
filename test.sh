@@ -42,6 +42,11 @@ if [ -n "$ok" ]; then
         sleep 1
     done
 fi
+if [ -n "$ok" ]; then  # let it finish loading, and make sure it stays open
+    sleep 15
+    kill -0 $APP 2>/dev/null || ok=
+    colours=$(xwd -root -silent | convert xwd:- -format %k info:)
+fi
 echo "Colours on screen: $colours"
 [ -n "${SHOT:-}" ] && { xwd -root -silent | convert xwd:- "$SHOT" || true; }
 if grep -E 'panicked|cannot open shared object' "$LOG"; then ok=; fi

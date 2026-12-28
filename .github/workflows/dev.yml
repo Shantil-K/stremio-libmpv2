@@ -79,8 +79,11 @@ jobs:
           TAG: ${{ steps.v.outputs.tag }}
           COMMIT: ${{ steps.v.outputs.commit }}
         run: |
+          trap 'echo "::error title=Publish failed::line $LINENO: $BASH_COMMAND"' ERR
           set -euo pipefail
           sha=$(git rev-parse HEAD)
+          sudo chown -R "$USER" out shot.png   # Docker made them as root
+          mv shot.png out/screenshot.png
           cd out
           sha256sum *.deb | tee SHA256SUMS
           cat > ../notes.md <<EOF
@@ -93,8 +96,8 @@ jobs:
           Source: https://github.com/Stremio/stremio-linux-shell/tree/$COMMIT (GPL-3.0)
           EOF
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" --clobber *.deb SHA256SUMS
+            gh release upload "$TAG" --clobber *.deb SHA256SUMS screenshot.png
             gh release edit "$TAG" --notes-file ../notes.md
           else
-            gh release create "$TAG" --prerelease --target "$sha" --title "Stremio dev ${TAG#dev-v}" --notes-file ../notes.md *.deb SHA256SUMS
+            gh release create "$TAG" --prerelease --target "$sha" --title "Stremio dev ${TAG#dev-v}" --notes-file ../notes.md *.deb SHA256SUMS screenshot.png
           fi
