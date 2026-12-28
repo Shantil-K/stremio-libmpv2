@@ -50,6 +50,18 @@ If you already tried the official package and `apt` complains about broken packa
 
 **To update**, install the newer file the same way. **To uninstall**, run `sudo apt remove stremio`.
 
+## Dev version: fewer extra packages (Ubuntu 26.04, Mint 27)
+
+Stremio also has a [newer Linux app](https://github.com/Stremio/stremio-linux-shell), which it publishes as a Flatpak. The [`dev` branch](../../tree/dev) of this repo builds it as a normal `.deb`.
+
+| | Normal (`stremio`) | Dev (`stremio-dev`) |
+|---|---|---|
+| Built with | Qt 5 | GTK 4, libadwaita, WebKitGTK |
+| Extra packages on one Mint 27 laptop | 27 | 2 |
+| Works on | Ubuntu 24.04, 26.04, Mint 22, 27 | Ubuntu 26.04, Mint 27 |
+
+Get it from the newest **Pre-release** on the [Releases](../../releases) page and install it the same way. It can be installed next to the normal version, but run only one at a time. If its streaming server is missing, run `sudo /usr/lib/stremio-dev/get-server`.
+
 ## Problems
 
 - **"Streaming server is not available", or videos don't load:** the server may not have downloaded during installation. Run `sudo /opt/stremio/get-server`, then restart Stremio.

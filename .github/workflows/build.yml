@@ -40,9 +40,9 @@ jobs:
         run: |
           set -euo pipefail
           commit=$(gh api "repos/Stremio/stremio-shell/commits/$REF" --jq .sha)
-          raw=https://raw.githubusercontent.com/Stremio/stremio-shell/$commit
-          version=$(curl -fsSL "$raw/CMakeLists.txt" | sed -nE 's/^project\(.*VERSION "([0-9.]+)".*/\1/p')
-          server=$(curl -fsSL "$raw/server-url.txt" | sed -nE 's#.*/v([0-9][0-9.]*)/.*#\1#p')
+          file() { gh api -H "Accept: application/vnd.github.raw" "repos/Stremio/stremio-shell/contents/$1?ref=$commit"; }
+          version=$(file CMakeLists.txt | sed -nE 's/^project\(.*VERSION "([0-9.]+)".*/\1/p')
+          server=$(file server-url.txt | sed -nE 's#.*/v([0-9][0-9.]*)/.*#\1#p')
           [ -n "$version" ] && [ -n "$server" ]
           tag=v$version-server$server
           build=true
