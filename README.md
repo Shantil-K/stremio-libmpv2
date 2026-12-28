@@ -1,5 +1,9 @@
 # Stremio for Ubuntu 24.04 / 26.04 and Linux Mint 22 / 27 (libmpv2)
 
+> **This is the `dev` branch.** It builds Stremio's newer GTK 4 app as `stremio-dev`, for Ubuntu 26.04 and Linux Mint 27. Download the newest **Pre-release** from [Releases](../../releases). For the normal version, see the [`main` branch](../../tree/main).
+
+The rest of this page is about the normal version.
+
 Stremio `.deb` packages that install on newer versions of Ubuntu and Linux Mint, **without `libmpv1`**. They are compiled from [Stremio's source](https://github.com/Stremio/stremio-shell) by GitHub Actions, and new versions are built automatically.
 
 **[Download the latest version](../../releases/latest)**
