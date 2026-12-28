@@ -2,7 +2,9 @@
 
 Stremio `.deb` packages that install on newer versions of Ubuntu and Linux Mint, **without `libmpv1`**. They are compiled from [Stremio's source](https://github.com/Stremio/stremio-shell) by GitHub Actions, and new versions are built automatically.
 
-**[Download the latest version](../../releases/latest)**
+**[Download the latest version](../../releases/latest)** (Ubuntu 24.04 / 26.04, Mint 22 / 27)
+
+**[Download the dev version](../../releases?q=prerelease%3Atrue)** (Ubuntu 26.04 and Mint 27 only): Stremio's newer app, which needs [far fewer extra packages](#dev-version-fewer-extra-packages-ubuntu-2604-mint-27). Pick the newest one in the list.
 
 ## Does this fix your problem?
 
@@ -60,7 +62,7 @@ Stremio also has a [newer Linux app](https://github.com/Stremio/stremio-linux-sh
 | Extra packages on one Mint 27 laptop | 27 | 2 |
 | Works on | Ubuntu 24.04, 26.04, Mint 22, 27 | Ubuntu 26.04, Mint 27 |
 
-Get it from the newest **Pre-release** on the [Releases](../../releases) page and install it the same way. It can be installed next to the normal version, but run only one at a time. If its streaming server is missing, run `sudo /usr/lib/stremio-dev/get-server`.
+Get it from the newest [**Pre-release**](../../releases?q=prerelease%3Atrue) and install it the same way. It can be installed next to the normal version, but run only one at a time. If its streaming server is missing, run `sudo /usr/lib/stremio-dev/get-server`.
 
 ## Problems
 
