@@ -1,34 +1,82 @@
-# Stremio for libmpv2
+# Stremio for Ubuntu 24.04 / 26.04 and Linux Mint 22 / 27 (libmpv2)
 
-Stremio's official `.deb` needs `libmpv1`, which newer versions of Linux Mint and Ubuntu no longer have. This compiles Stremio from [its source](https://github.com/Stremio/stremio-shell) against `libmpv2` instead, so nothing has to be patched afterwards.
+Stremio `.deb` packages that install on newer versions of Ubuntu and Linux Mint, **without `libmpv1`**. They are compiled from [Stremio's source](https://github.com/Stremio/stremio-shell) by GitHub Actions, and new versions are built automatically.
 
-| System | File to download |
-|---|---|
-| Linux Mint 27 (Ubuntu 26.04) | `stremio_..._ubuntu26.04_amd64.deb` |
-| Linux Mint 22 (Ubuntu 24.04) | `stremio_..._ubuntu24.04_amd64.deb` |
+**[Download the latest version](../../releases/latest)**
+
+## Does this fix your problem?
+
+Yes, if the official `stremio_4.4.168-1_amd64.deb` gives you errors like these:
+
+```
+stremio depends on libmpv1 (>= 0.30.0); however:
+  Package libmpv1 is not installed.
+```
+```
+Package 'libmpv1' has no installation candidate
+```
+```
+stremio: error while loading shared libraries: libmpv.so.1: cannot open shared object file
+```
+```
+stremio: error while loading shared libraries: libcrypto.so.1.1: cannot open shared object file
+```
+
+**Why it happens:** the official package was built for older systems. It needs `libmpv1` and OpenSSL 1.1, but newer releases only have `libmpv2` and OpenSSL 3. On Ubuntu 26.04 and Mint 27, `librubberband2` is gone too.
+
+**What this does differently:** common workarounds edit the package's dependencies, link `libmpv.so.2` to `libmpv.so.1`, or install an old `libssl1.1`. Here, Stremio is compiled for the libraries your system already has, so you need none of that.
 
 ## Install
 
-1. Download the file for your system from [Releases](../../releases).
-2. Run `sudo apt install ./stremio_*_ubuntu26.04_amd64.deb` in the download folder.
+| Your system | File to download |
+|---|---|
+| Ubuntu 26.04, Linux Mint 27 | `stremio_..._ubuntu26.04_amd64.deb` |
+| Ubuntu 24.04, Linux Mint 22 | `stremio_..._ubuntu24.04_amd64.deb` |
 
-You need to be online while installing: Stremio's streaming server (`server.js`) is closed source, so it isn't included here. The package downloads it from Stremio and checks it. If that fails, run `sudo /opt/stremio/get-server` later.
+1. Download the file for your system from [Releases](../../releases/latest).
+2. Open a terminal in the download folder and run the line for your system:
 
-Installing a new version doesn't touch your Stremio login or settings.
+   ```bash
+   sudo apt install ./stremio_*_ubuntu26.04_amd64.deb
+   ```
+   ```bash
+   sudo apt install ./stremio_*_ubuntu24.04_amd64.deb
+   ```
+3. Open Stremio from the menu, or run `stremio`.
 
-## How it is automated
+Use `apt install` rather than `dpkg -i`, so everything Stremio needs is installed with it. You need to be online, because the package also downloads Stremio's streaming server (see [below](#what-is-in-the-package)).
 
-The [workflow](.github/workflows/build.yml) runs on GitHub every Monday. If Stremio or its server has a new version, it compiles both packages, installs each one in a clean system, checks that Stremio starts, and publishes them under Releases. If any check fails, nothing is published.
+If you already tried the official package and `apt` complains about broken packages, remove it first with `sudo apt remove stremio`. Your Stremio login and settings are kept.
 
-To run it yourself, open **Actions → Build → Run workflow**. GitHub pauses scheduled workflows after 60 days without activity in the repo; the Actions page then shows a button to turn it back on.
+**To update**, install the newer file the same way. **To uninstall**, run `sudo apt remove stremio`.
 
-## Build it on your own computer
+## Problems
 
-With Docker installed, from this folder:
+- **"Streaming server is not available", or videos don't load:** the server may not have downloaded during installation. Run `sudo /opt/stremio/get-server`, then restart Stremio.
+- **Anything else:** close Stremio, run `stremio` in a terminal, and [open an issue](../../issues) with what it prints and your system's version.
+
+Only 64-bit Intel/AMD (`amd64`) packages are built. Other Ubuntu and Debian versions aren't tested.
+
+## What is in the package
+
+- Stremio's desktop app, compiled from its unmodified source except for two changes needed for libmpv2: its bundled libmpv 1 headers are replaced with your system's libmpv 2 ones, and one unused setting that libmpv 2 removed is dropped.
+- **Not included:** Stremio's streaming server (`server.js`), because it is closed source. During installation it is downloaded from Stremio's own site and checked against a known checksum.
+
+You can read exactly what happens in [`build.sh`](build.sh). Each release lists the commit it was built from and has a `SHA256SUMS` file.
+
+## How the builds work
+
+Every Monday, the [workflow](.github/workflows/build.yml) checks whether Stremio or its server has a new version. If so, it compiles both packages, installs each one in a clean system, and checks that Stremio starts and its server answers. They are only published if all of that works. The tests don't play a video.
+
+To build it yourself with Docker:
 
 ```bash
 docker run --rm -v "$PWD:/w" -w /w ubuntu:26.04 ./build.sh out
 docker run --rm --shm-size=1g -v "$PWD:/w:ro" -w /w ubuntu:26.04 bash -c './test.sh out/*.deb'
 ```
 
-Unofficial, and not connected to Stremio. The scripts here are under the MIT license; Stremio's desktop app, and so the packages, are under GPL-3.0.
+If you fork this, start the workflow from **Actions → Build → Run workflow**. GitHub pauses scheduled workflows after 60 days without activity in a repo.
+
+## License
+
+Unofficial, and not connected to Stremio. The scripts here are under the [MIT license](LICENSE). Stremio's desktop app, and so the packages, are under GPL-3.0.
