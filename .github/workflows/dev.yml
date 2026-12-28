@@ -42,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           commit=$(gh api "repos/Stremio/stremio-linux-shell/commits/$REF" --jq .sha)
-          curl -fsSL "https://raw.githubusercontent.com/Stremio/stremio-linux-shell/$commit/Cargo.toml" > /tmp/Cargo.toml
+          gh api -H "Accept: application/vnd.github.raw" "repos/Stremio/stremio-linux-shell/contents/Cargo.toml?ref=$commit" > /tmp/Cargo.toml
           version=$(sed -nE '/^\[package\]/,/^\[/s/^version = "([0-9.]+)".*/\1/p' /tmp/Cargo.toml)
           server=$(sed -nE '/^\[package\.metadata\.server\]/,/^\[dep/s/^version = "v([0-9.]+)".*/\1/p' /tmp/Cargo.toml)
           [ -n "$version" ] && [ -n "$server" ]
