@@ -1,0 +1,100 @@
+name: Dev channel
+
+on:
+  schedule:
+    - cron: '53 4 * * 1'   # every Monday: build only if there is a new version
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: stremio-linux-shell branch, tag or commit to build
+        default: main
+      force:
+        description: Rebuild even if this version is already released
+        type: boolean
+        default: false
+  push:
+    branches: [dev]
+    paths: ['*.sh', '.github/workflows/dev.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dev-channel
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: dev
+          persist-credentials: false
+      - id: v
+        name: Check for a new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ inputs.ref || 'main' }}
+          FORCE: ${{ inputs.force || github.event_name == 'push' }}
+        run: |
+          set -euo pipefail
+          commit=$(gh api "repos/Stremio/stremio-linux-shell/commits/$REF" --jq .sha)
+          curl -fsSL "https://raw.githubusercontent.com/Stremio/stremio-linux-shell/$commit/Cargo.toml" > /tmp/Cargo.toml
+          version=$(sed -nE '/^\[package\]/,/^\[/s/^version = "([0-9.]+)".*/\1/p' /tmp/Cargo.toml)
+          server=$(sed -nE '/^\[package\.metadata\.server\]/,/^\[dep/s/^version = "v([0-9.]+)".*/\1/p' /tmp/Cargo.toml)
+          [ -n "$version" ] && [ -n "$server" ]
+          tag=dev-v$version-server$server
+          build=true
+          if [ "$FORCE" != true ] && gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then build=false; fi
+          echo "Stremio $version, server $server, commit $commit, build: $build" | tee -a "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' "build=$build" "tag=$tag" "commit=$commit" >> "$GITHUB_OUTPUT"
+      - name: Compile and package
+        if: steps.v.outputs.build == 'true'
+        run: |
+          set -o pipefail
+          docker run --rm -e STREMIO_REF=${{ steps.v.outputs.commit }} -v "$PWD:/w" -w /w ubuntu:26.04 ./build.sh out 2>&1 | tee build.log ||
+            { echo "::error title=Build failed::$(tail -25 build.log | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+      - name: Install and start it in a clean system
+        if: steps.v.outputs.build == 'true'
+        run: |
+          set -o pipefail
+          docker run --rm --shm-size=1g -e SHOT=/w/shot.png -v "$PWD:/w" -w /w ubuntu:26.04 bash -c './test.sh out/*.deb' 2>&1 | tee test.log ||
+            { echo "::error title=Test failed::$(tail -30 test.log | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+          echo "::notice title=Test::$(grep 'Colours' test.log)"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.v.outputs.build == 'true'
+        with:
+          name: stremio-dev
+          path: |
+            out/*.deb
+            shot.png
+      - name: Publish as a pre-release
+        if: steps.v.outputs.build == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.v.outputs.tag }}
+          COMMIT: ${{ steps.v.outputs.commit }}
+        run: |
+          set -euo pipefail
+          sha=$(git rev-parse HEAD)
+          cd out
+          sha256sum *.deb | tee SHA256SUMS
+          cat > ../notes.md <<EOF
+          **Dev channel, for testing.** Unofficial build of Stremio's newer Linux app, which uses GTK 4 and WebKitGTK instead of Qt 5. On Linux Mint 27 it needs far fewer extra packages.
+
+          For Linux Mint 27 / Ubuntu 26.04 only. It installs as \`stremio-dev\`, next to the normal package; run one at a time.
+
+          Install with \`sudo apt install ./<file>.deb\` while online. Stremio's own streaming server is downloaded from Stremio during installation.
+
+          Source: https://github.com/Stremio/stremio-linux-shell/tree/$COMMIT (GPL-3.0)
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" --clobber *.deb SHA256SUMS
+            gh release edit "$TAG" --notes-file ../notes.md
+          else
+            gh release create "$TAG" --prerelease --target "$sha" --title "Stremio dev ${TAG#dev-v}" --notes-file ../notes.md *.deb SHA256SUMS
+          fi
